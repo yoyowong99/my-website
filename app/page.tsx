@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 
 type NavItem = { label: string; icon: string; count?: string };
@@ -103,6 +103,7 @@ const weekly = [
 
 const money = new Intl.NumberFormat("zh-HK", { style: "currency", currency: "HKD", maximumFractionDigits: 0 });
 const number = new Intl.NumberFormat("zh-HK");
+const desktopStorageKey = "flowpilot-hk-desktop-v1";
 
 function statusClass(status: string) {
   return `live-status status-${status}`;
@@ -125,6 +126,27 @@ export default function Home() {
   const [agentMessages, setAgentMessages] = useState([
     { role: "agent", text: "你好，我是香港直播營運智能體。可以問我銷售、直播主、庫存、訂單或下一場選品策略。" },
   ]);
+  const [localDataReady, setLocalDataReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(desktopStorageKey);
+      if (saved) {
+        const localData = JSON.parse(saved) as { sessions?: Session[]; products?: Product[]; orders?: Order[] };
+        if (Array.isArray(localData.sessions)) setSessions(localData.sessions);
+        if (Array.isArray(localData.products)) setProducts(localData.products);
+        if (Array.isArray(localData.orders)) setOrders(localData.orders);
+      }
+    } catch {
+      // Keep the safe built-in sample data when local storage is unavailable.
+    }
+    setLocalDataReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!localDataReady) return;
+    window.localStorage.setItem(desktopStorageKey, JSON.stringify({ sessions, products, orders }));
+  }, [localDataReady, sessions, products, orders]);
 
   const totals = useMemo(() => {
     const revenue = sessions.reduce((sum, item) => sum + item.revenue, 0);

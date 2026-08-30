@@ -1,16 +1,21 @@
 import type { NextConfig } from "next";
 
 const isGitHubPages = process.env.GITHUB_PAGES === "true";
+const isDesktopExport = process.env.DESKTOP_EXPORT === "true";
 const repositoryBasePath = "/my-website";
 
 const nextConfig: NextConfig = {
-  ...(isGitHubPages
+  ...(isGitHubPages || isDesktopExport
     ? {
         output: "export",
-        basePath: repositoryBasePath,
-        assetPrefix: repositoryBasePath,
         trailingSlash: true,
         images: { unoptimized: true },
+      }
+    : {}),
+  ...(isGitHubPages
+    ? {
+        basePath: repositoryBasePath,
+        assetPrefix: repositoryBasePath,
       }
     : {}),
 };
